@@ -1,139 +1,113 @@
-# Start Trek
+<div align="center">
 
-## Introduction
+# 🚀 Start Trek — Autonomous Lunar Landing with Deep RL
 
-You are part of one of the first teams exploring our solar system.
+**Training a lunar module to land on its own with DQN, Double DQN and Prioritized Experience Replay**
 
-Destination: Mars.
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![Gymnasium](https://img.shields.io/badge/Gymnasium-LunarLander--v3-0081A5)
+![Status](https://img.shields.io/badge/environment-solved%20(241%20%C2%B1%2053)-success)
 
-However, to carry humans safely across space, we must first set up a relay base with resources on the Moon.
+<img src="assets/landing.gif" width="520" alt="Trained Double DQN agent landing the module">
 
-While the long-term objective is to be able to launch manned missions, we can’t afford to put a pilot in every lunar module just yet.
+<sub><em>The trained Double DQN agent landing on its own, with no human input</em></sub>
 
-Thus, you will have to train the module to land by itself.
-
-Your role is to train a module in a simulator to do just that.
-
----
-
-## Description
-
-Start Trek is a reinforcement learning project based on the **Lunar Lander** environment from Gymnasium.
-
-The goal is to train an autonomous agent able to control a lunar module and make it land safely.
-
-The project uses Python, Gymnasium and PyTorch.
+</div>
 
 ---
 
-## Requirements
+## 📌 Overview
 
-Before launching the project, make sure you have:
+> *Destination: Mars. But first, a relay base on the Moon, and we can't put a pilot in every lunar module.*
 
-- Python 3
-- pip
-- virtualenv
+The goal is to train an agent that **lands a lunar module safely, with no human pilot**. The agent only sees the module's position, velocity, angle, angular velocity and leg contacts, and chooses between 4 actions at each step: do nothing, fire the left engine, fire the main engine, or fire the right engine.
+
+The environment counts as **solved** when the mean reward over 100 episodes reaches **200**.
+
+## 🏆 Results
+
+Three agents were implemented from scratch in PyTorch, trained for 500 episodes each, then evaluated over 100 episodes:
+
+| Agent | Evaluation reward | Solved? | Landing rate (training) |
+|---|---|---|---|
+| DQN | 195.1 ± 87.2 | ❌ just below | 55.6% |
+| **Double DQN** | **241.4 ± 52.9** | ✅ **best & most stable** | 62.8% |
+| Double DQN + PER | 225.6 ± 68.0 | ✅ | **67.8%** |
+
+<p align="center">
+  <img src="assets/evaluation_results.png" width="520" alt="Mean evaluation reward per agent">
+  <img src="assets/landing_rate.png" width="440" alt="Landing rate during training per agent">
+</p>
+
+**Double DQN** gives the best final model: it clears the solved threshold with the lowest variance, because decoupling action selection from evaluation reduces the Q-value overestimation of classic DQN. **Prioritized Experience Replay** lands most often during training, but its final policy is less stable.
+
+### Learning curves (Double DQN)
+
+<p align="center">
+  <img src="assets/double_dqn_training.png" width="760" alt="Double DQN reward, episode length, epsilon decay and loss">
+</p>
+
+The 50-episode moving average starts deep in negative rewards (random crashes) and climbs above the 200 threshold by the end of training, while epsilon decays from full exploration to exploitation.
+
+### Why do episodes end?
+
+<p align="center">
+  <img src="assets/termination_causes.png" width="560" alt="Termination causes per agent">
+</p>
+
+Each episode is tagged with its end cause (**landed**, **crash**, **sleep**, **out of view**). Both Double DQN variants land more often and crash less than the DQN baseline.
 
 ---
 
-## Installation
+## 🧠 What's Implemented
 
-Create a virtual environment:
+- **Baselines**: a random policy and a hand-written heuristic controller, for reference
+- **DQN**: 2×64 MLP Q-network, experience replay, target network, ε-greedy exploration, Huber loss
+- **Double DQN**: the online network picks the action, the target network evaluates it
+- **Double DQN + PER**: Prioritized Experience Replay with a **SumTree**, plus importance-sampling weights (β annealing)
+- **Logging**: per-episode reward, length, ε, loss and termination cause, saved as plots
+- **Reproducibility**: YAML configs, fixed seeds, `repro.sh` to rerun every experiment
 
-```bash
-python3 -m venv venv
+## 🗂️ Repository Structure
+
+```
+.
+├── baseline.py        # Agents (random, heuristic, DQN, Double DQN, PER) + training loop
+├── eval.py            # Evaluates a trained model over N episodes
+├── multi_seed.py      # Trains and evaluates over several seeds
+├── repro.sh           # Reruns every experiment end to end
+├── configs/           # One YAML config per agent
+├── report.pdf         # Full results report
+└── assets/            # Figures used in this README
 ```
 
-Activate the virtual environment:
+## 🚀 Getting Started
 
 ```bash
-source venv/bin/activate
-```
-
-Install the dependencies:
-
-```bash
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
+# if Box2D fails: pip install "gymnasium[box2d]" torch numpy matplotlib pyyaml pygame
 ```
 
-If there is a problem with Box2D, you can install the dependencies manually:
-
-```bash
-pip install gymnasium[box2d] torch numpy matplotlib pyyaml pygame
-```
-
----
-
-## Launch the Training
-
-Before training, create the folder used to save the model:
-
+**Train and evaluate an agent:**
 ```bash
 mkdir -p runs
+python3 baseline.py --config configs/double_dqn.yaml     # train (add --render to watch)
+python3 eval.py --config configs/double_dqn.yaml         # evaluate over 100 episodes
 ```
 
-Then launch the training:
-
+**Reproduce every experiment:**
 ```bash
-python3 baseline.py --config configs/dqn.yaml
+./repro.sh
 ```
 
-The trained model will be saved in:
+Hyperparameters (learning rate, γ, batch size, replay size, target update frequency…) live in the `configs/*.yaml` files.
 
-```bash
-runs/dqn.pth
-```
+📄 The full analysis is in [`report.pdf`](report.pdf).
 
 ---
 
-## Launch the Training with Rendering
-
-To see the environment while the agent is training:
-
-```bash
-python3 baseline.py --config configs/dqn.yaml --render
-```
-
-Rendering can make the training slower.
-
----
-
-## Launch the Evaluation
-
-After training, you can evaluate the saved model with:
-
-```bash
-python3 eval.py --config configs/dqn.yaml
-```
-
----
-
-## Launch the Evaluation with Rendering
-
-To see the trained agent in the environment:
-
-```bash
-python3 eval.py --config configs/dqn.yaml --render
-```
-
----
-
-## Configuration
-
-The main configuration file is:
-
-```bash
-configs/dqn.yaml
-```
-
-It contains the training parameters such as:
-
-- number of episodes
-- seed
-- learning rate
-- batch size
-- model path
-
-You can modify this file to change the training setup.
-
----
+<div align="center">
+<sub>Team project made at <b>Epitech</b> (2026).</sub>
+</div>
