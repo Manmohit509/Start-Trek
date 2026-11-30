@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚀 Start Trek — Autonomous Lunar Landing with Deep RL
+# 🚀 Start Trek - Autonomous Lunar Landing with Deep RL
 
 **Training a lunar module to land on its own with DQN, Double DQN and Prioritized Experience Replay**
 
@@ -29,18 +29,25 @@ The environment counts as **solved** when the mean reward over 100 episodes reac
 
 Three agents were implemented from scratch in PyTorch, trained for 500 episodes each, then evaluated over 100 episodes:
 
-| Agent | Evaluation reward | Solved? | Landing rate (training) |
-|---|---|---|---|
-| DQN | 195.1 ± 87.2 | ❌ just below | 55.6% |
-| **Double DQN** | **241.4 ± 52.9** | ✅ **best & most stable** | 62.8% |
-| Double DQN + PER | 225.6 ± 68.0 | ✅ | **67.8%** |
+| Agent | Evaluation reward (100 episodes) | Solved? |
+|---|---|---|
+| DQN | 195.1 ± 87.2 | ❌ just below |
+| **Double DQN** | **241.4 ± 52.9** | ✅ **best & most stable** |
+| Double DQN + PER | 225.6 ± 68.0 | ✅ |
 
 <p align="center">
-  <img src="assets/evaluation_results.png" width="520" alt="Mean evaluation reward per agent">
-  <img src="assets/landing_rate.png" width="440" alt="Landing rate during training per agent">
+  <img src="assets/evaluation_results.png" width="560" alt="Mean evaluation reward per agent">
 </p>
 
-**Double DQN** gives the best final model: it clears the solved threshold with the lowest variance, because decoupling action selection from evaluation reduces the Q-value overestimation of classic DQN. **Prioritized Experience Replay** lands most often during training, but its final policy is less stable.
+**Double DQN** gives the best final model: it clears the solved threshold with the lowest variance, because decoupling action selection from evaluation reduces the Q-value overestimation of classic DQN.
+
+### How the trained agents perform
+
+<p align="center">
+  <img src="assets/evaluation_outcomes.png" width="860" alt="How evaluation episodes end and reward distribution per agent">
+</p>
+
+Each trained agent plays 100 new episodes on unseen seeds, with no exploration. The left chart shows how often it **lands safely** versus crashing; the right chart shows the spread of rewards around the 200 "solved" line.
 
 ### Learning curves (Double DQN)
 
@@ -50,13 +57,13 @@ Three agents were implemented from scratch in PyTorch, trained for 500 episodes 
 
 The 50-episode moving average starts deep in negative rewards (random crashes) and climbs above the 200 threshold by the end of training, while epsilon decays from full exploration to exploitation.
 
-### Why do episodes end?
+### How episodes end during training
 
 <p align="center">
-  <img src="assets/termination_causes.png" width="560" alt="Termination causes per agent">
+  <img src="assets/termination_causes.png" width="560" alt="Termination causes per agent during training">
 </p>
 
-Each episode is tagged with its end cause (**landed**, **crash**, **sleep**, **out of view**). Both Double DQN variants land more often and crash less than the DQN baseline.
+Each training episode is tagged with its end cause (**landed**, **crash**, **sleep**, **out of view**). These counts cover all 500 training episodes, **including the early exploration phase** where the agent acts almost randomly and crashes often, so they reflect the learning process rather than the final agent's skill. Both Double DQN variants land more often and crash less than the DQN baseline.
 
 ---
 
@@ -75,6 +82,7 @@ Each episode is tagged with its end cause (**landed**, **crash**, **sleep**, **o
 .
 ├── baseline.py        # Agents (random, heuristic, DQN, Double DQN, PER) + training loop
 ├── eval.py            # Evaluates a trained model over N episodes
+├── eval_plots.py      # Evaluates all agents and plots how episodes end
 ├── multi_seed.py      # Trains and evaluates over several seeds
 ├── repro.sh           # Reruns every experiment end to end
 ├── configs/           # One YAML config per agent
@@ -100,6 +108,11 @@ python3 eval.py --config configs/double_dqn.yaml         # evaluate over 100 epi
 **Reproduce every experiment:**
 ```bash
 ./repro.sh
+```
+
+**Compare all trained agents (landing rate + reward distribution):**
+```bash
+python3 eval_plots.py
 ```
 
 Hyperparameters (learning rate, γ, batch size, replay size, target update frequency…) live in the `configs/*.yaml` files.
